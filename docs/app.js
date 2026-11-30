@@ -296,7 +296,7 @@ async function makeReel() {
     const blob = await render(null, $('v'), pl, wsOut, { style: $('style').value, lang: $('lang').value, hook: $('hook').value.trim() });
     const url = URL.createObjectURL(blob); $('out').src = url; $('result').style.display = 'block'; $('cvbox').style.display = 'none'; $('prog').hidden = true; $('result').scrollIntoView({ behavior: 'smooth' }); $('dl').href = url; $('dl').download = 'reel.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'); $('dl').hidden = false;
     window.__reelDone = { size: blob.size, type: blob.type, dur: pl.total, url }; $('remake').disabled = false; log(`جاهز ✔ ${(blob.size / 1e6).toFixed(1)}MB`); $('go').textContent = '✨ اعمل الريل من الأول';
-  } catch (err) { log('حصلت مشكلة / Error: ' + err.message); console.error(err); }
+  } catch (err) { log('حصلت مشكلة: ' + err.message + ' (دوس الزر تاني، ولو اتكررت ابعتلنا اسم المتصفح والموبايل). / Error'); $('go').textContent = '🔁 جرّب تاني'; $('cvbox').style.display = 'none'; $('prog').hidden = true; console.error(err); }
   $('go').disabled = $('remake').disabled = false;
 }
 $('go').onclick = makeReel; $('remake').onclick = () => { $('log').textContent = ''; makeReel(); };
