@@ -283,9 +283,10 @@ function refreshAudio() {
   setMode(); audioBuf = useVoNow() ? voBuf : videoBuf; if (!audioBuf) return; speech = detectSpeech(audioBuf); words = [];
   log(`المدة ${audioBuf.duration.toFixed(1)}s، ${speech.length} مقطع كلام. / ${speech.length} speech parts`);
 }
+function clearResult() { const o = $('out'); o.pause(); o.removeAttribute('src'); o.load(); if (window.__reelUrl) { URL.revokeObjectURL(window.__reelUrl); window.__reelUrl = null; } $('dl').removeAttribute('href'); $('dl').hidden = true; $('result').style.display = 'none'; window.__reelDone = null; }
 async function makeReel() {
   if (!audioBuf) return log('اختار فيديو الأول. / Pick a video first.');
-  $('go').disabled = $('remake').disabled = true; $('prog').hidden = false; $('prog').value = 0; $('cvbox').style.display = 'block'; $('cvbox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  clearResult(); $('go').disabled = $('remake').disabled = true; $('prog').hidden = false; $('prog').value = 0; $('cvbox').style.display = 'block'; $('cvbox').scrollIntoView({ behavior: 'smooth', block: 'center' });
   try {
     const script = $('script').value.trim();
     let ws = words;
@@ -294,7 +295,7 @@ async function makeReel() {
     const pl = plan(ws, audioBuf.duration); log(`${pl.segs.length} لقطة، المدة ${pl.total.toFixed(1)}s. بيتصدّر بالوقت الحقيقي... / rendering in real time...`);
     const wsOut = ws.map(w => ({ t0: pl.out(w.t0), t1: pl.out(w.t1), text: w.text }));
     const blob = await render(null, $('v'), pl, wsOut, { style: $('style').value, lang: $('lang').value, hook: $('hook').value.trim() });
-    const url = URL.createObjectURL(blob); $('out').src = url; $('result').style.display = 'block'; $('cvbox').style.display = 'none'; $('prog').hidden = true; $('result').scrollIntoView({ behavior: 'smooth' }); $('dl').href = url; $('dl').download = 'reel.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'); $('dl').hidden = false;
+    const url = URL.createObjectURL(blob); window.__reelUrl = url; $('out').src = url; $('result').style.display = 'block'; $('cvbox').style.display = 'none'; $('prog').hidden = true; $('result').scrollIntoView({ behavior: 'smooth' }); $('dl').href = url; $('dl').download = 'reel.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'); $('dl').hidden = false;
     window.__reelDone = { size: blob.size, type: blob.type, dur: pl.total, url }; $('remake').disabled = false; log(`جاهز ✔ ${(blob.size / 1e6).toFixed(1)}MB`); $('go').textContent = '✨ اعمل الريل من الأول';
   } catch (err) { log('حصلت مشكلة: ' + err.message + ' (دوس الزر تاني، ولو اتكررت ابعتلنا اسم المتصفح والموبايل). / Error'); $('go').textContent = '🔁 جرّب تاني'; $('cvbox').style.display = 'none'; $('prog').hidden = true; console.error(err); }
   $('go').disabled = $('remake').disabled = false;
