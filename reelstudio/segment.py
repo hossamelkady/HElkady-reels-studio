@@ -36,6 +36,7 @@ def mask_video(video, out, w=540, h=960, fps=30, sw=432, sh=768):
                             "-c:v", "ffv1", "-pix_fmt", "gray", out], stdin=subprocess.PIPE)
     n, size = 0, sw * sh * 3
     prev = None
+    prof = []
     while True:
         buf = dec.stdout.read(size)
         if len(buf) < size:
@@ -51,6 +52,8 @@ def mask_video(video, out, w=540, h=960, fps=30, sw=432, sh=768):
         if prev is not None:
             m = 0.6 * m + 0.4 * prev  # light temporal smoothing against flicker
         prev = m
+        mm = (m > 0.5)[:, int(sw * .15):int(sw * .85)]
+        prof.append(mm.mean(axis=1).astype(np.float16))
         enc.stdin.write((np.clip((m - 0.35) / 0.3, 0, 1) * 255).astype(np.uint8).tobytes())
         n += 1
     enc.stdin.close()
@@ -60,4 +63,4 @@ def mask_video(video, out, w=540, h=960, fps=30, sw=432, sh=768):
         seg.close()
     except Exception:
         pass
-    return out
+    return out, (np.stack(prof).astype(np.float32) if prof else np.zeros((1, sh), np.float32))

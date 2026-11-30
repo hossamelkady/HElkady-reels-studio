@@ -58,3 +58,8 @@ Horizontal footage: add `--fit blur`. Better recognition: `--model medium` (slow
 - Examples use a cartoon speaker so the repo has no real person's footage.
 
 MIT license.
+
+## Web version (experimental) / نسخة الويب
+`docs/` is a static page that runs entirely in the browser (Canvas + WebAudio + MediaRecorder). Nothing is uploaded.
+Styles: hormozi, mrbeast, podcast, cinematic, motion3d, numbers. Not in the web version yet: `behind` (needs MediaPipe Web).
+Paste the script for accurate captions. Auto-transcribe (Whisper in the browser) is included but not tested yet. Use up to about 60 seconds of video. Output is MP4 or WebM depending on the browser. Rendering runs in real time.

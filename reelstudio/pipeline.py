@@ -46,10 +46,10 @@ def make(inp, out, style="hormozi", script=None, voiceover=None, tts_text=None,
             captions.build(wo, tl.total, style, hook, name, title, latin=preset["latin"]))
         if style == "behind":
             log("segmenting the person (MediaPipe)")
-            mask = segment.mask_video(base, os.path.join(work, "mask.mkv"))
+            mask, prof = segment.mask_video(base, os.path.join(work, "mask.mkv"))
             bass = os.path.join(work, "behind.ass")
             open(bass, "w", encoding="utf-8").write(
-                captions.build_behind(wo, tl.total, preset["latin"], behind_y))
+                captions.build_behind(wo, tl.total, preset["latin"], behind_y, prof))
             base = render.render_behind(base, bass, mask, os.path.join(work, "base2.mp4"))
         ovs = []
         if library:
