@@ -158,6 +158,12 @@ const STYLES = {
   podcast: { n: 6, font: '800 {s}px "Noto Kufi Arabic",Tahoma,sans-serif', size: 72, y: 1560, hi: '#00dcc8', box: 'rgba(24,36,48,1)', keep: true, pop: false },
   cinematic: { n: 7, font: '500 {s}px "Noto Naskh Arabic",serif', size: 74, y: 1690, hi: '#fff', out: 2, bars: true, noHi: true, keep: true, gap: 0.7, dur: 3.2 },
   motion3d: { n: 1, font: '800 {s}px "Noto Kufi Arabic",Tahoma,sans-serif', size: 210, y: 1100, hi: '#fff', out: 6, ext: true },
+  neon: { n: 3, font: '800 {s}px "Cairo","Noto Kufi Arabic",sans-serif', size: 104, y: 1380, hi: '#ff3df2', glow: '#00e5ff', out: 0, txt: '#eaffff' },
+  karaoke: { n: 4, font: '800 {s}px "Tajawal","Noto Kufi Arabic",sans-serif', size: 100, y: 1450, hi: '#ffd400', out: 8, txt: '#ffffff', karaoke: true, keep: true, pop: false, dim: 'rgba(255,255,255,.55)', dur: 3.6, gap: 0.7 },
+  marker: { n: 3, font: '800 {s}px "Cairo","Noto Kufi Arabic",sans-serif', size: 96, y: 1400, hi: '#ffe14d', out: 7, marker: true },
+  pill: { n: 4, font: '800 {s}px "Cairo","Noto Kufi Arabic",sans-serif', size: 74, y: 1560, hi: '#e11d48', box: '#ffffff', txt: '#111827', out: 0, pop: false, keep: true },
+  comic: { n: 2, font: '400 {s}px "Lalezar","Noto Kufi Arabic",sans-serif', size: 150, y: 1380, hi: '#ffffff', out: 10, txt: '#ffe14d', shadow: ['#ff2d87', 12, 14], rot: -4, big: 1.2 },
+  hollow: { n: 3, font: '800 {s}px "Cairo","Noto Kufi Arabic",sans-serif', size: 120, y: 1400, hi: '#ffd400', out: 6, hollow: true, big: 1.12 },
   numbers: { n: 3, font: '800 {s}px "Noto Kufi Arabic",Tahoma,sans-serif', size: 86, y: 1500, hi: '#ffc828', out: 9, nums: true },
 };
 function layoutLine(ctx, toks, font, size, rtl) {
@@ -183,17 +189,25 @@ function drawCaptions(ctx, style, chunks, t, rtl, wsOut, total, hook) {
     if (style === 'motion3d') { const tk = [toks[0]]; drawBig(ctx, tk[0].text, t - ch[0].t0, st, rtl); }
     else {
       const pos = layoutLine(ctx, toks, st.font, st.size, rtl); const y = st.y * S;
-      if (st.box) { const x0 = Math.min(...pos.map(p => p.x)) - 24 * S, x1 = Math.max(...pos.map(p => p.x + p.w)) + 24 * S; ctx.fillStyle = st.box; ctx.fillRect(x0, y - 56 * S, x1 - x0, 112 * S); }
+      if (st.box) { const x0 = Math.min(...pos.map(p => p.x)) - 24 * S, x1 = Math.max(...pos.map(p => p.x + p.w)) + 24 * S; ctx.fillStyle = st.box; if (style === 'pill') { const r = 56 * S, yy = y - 56 * S, ww = x1 - x0; ctx.beginPath(); ctx.arc(x0 + r, y, r, Math.PI / 2, Math.PI * 1.5); ctx.arc(x0 + ww - r, y, r, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill(); } else ctx.fillRect(x0, y - 56 * S, x1 - x0, 112 * S); }
       const age = t - ch[ai].t0;
       toks.forEach((tk, i) => {
         const active = i === ai && !st.noHi; let sc = 1;
-        let fill = '#fff';
-        if (active) { fill = st.cols ? st.cols[(i + tk.text.length) % st.cols.length] : st.hi; if (st.pop !== false) sc = 1 + ((st.big || 1.15) - 1) * Math.max(0, 1 - age / 0.12) + 0; }
-        ctx.save(); const cx = pos[i].x + pos[i].w / 2; ctx.translate(cx, y); ctx.scale(sc, sc);
+        let fill = st.txt || '#fff';
+        if (st.karaoke) fill = i <= ai ? st.hi : st.dim;
+        else if (active) { fill = st.cols ? st.cols[(i + tk.text.length) % st.cols.length] : st.hi; if (st.pop !== false) sc = 1 + ((st.big || 1.15) - 1) * Math.max(0, 1 - age / 0.12) + 0; }
+        let stroke = '#000', lw = style === 'podcast' ? 0 : (st.out || 0);
+        if (st.hollow) { stroke = '#fff'; if (!active) fill = 'rgba(0,0,0,0)'; else stroke = '#000'; }
+        if (st.marker && active) fill = '#000';
+        ctx.save(); const cx = pos[i].x + pos[i].w / 2; ctx.translate(cx, y); if (st.rot) ctx.rotate(st.rot * Math.PI / 180); ctx.scale(sc, sc);
         ctx.font = st.font.replace('{s}', Math.round(st.size * pos.k * S));
         if (style === 'cinematic') ctx.globalAlpha = Math.min(1, (t - ch[0].t0) / 0.25, (ch[ch.length - 1].t1 + 0.25 - t) / 0.25);
         ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.textAlign = 'center';
-        drawText(ctx, tk.text, 0, 0, fill, '#000', style === 'podcast' ? 0 : st.out); ctx.restore(); ctx.textAlign = 'left'; ctx.direction = 'ltr';
+        if (st.marker && active) { ctx.fillStyle = st.hi; const pw = pos[i].w + 28 * S, ph = st.size * pos.k * S * 1.15; ctx.fillRect(-pw / 2, -ph / 2, pw, ph); lw = 0; }
+        if (st.shadow) { const [sc2, dx, dy] = st.shadow; drawText(ctx, tk.text, dx * S, dy * S, sc2, sc2, st.out); }
+        if (st.glow) { ctx.shadowColor = active ? st.hi : st.glow; ctx.shadowBlur = 38 * S; drawText(ctx, tk.text, 0, 0, active ? '#fff' : fill, active ? st.hi : st.glow, 3); ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; if (active) drawText(ctx, tk.text, 0, 0, st.hi, st.hi, 0); }
+        else drawText(ctx, tk.text, 0, 0, fill, stroke, lw);
+        ctx.restore(); ctx.textAlign = 'left'; ctx.direction = 'ltr';
       });
     }
   }
@@ -233,6 +247,7 @@ function sfxDing(ac, dest, when) {
 
 // ---------- render ----------
 async function render(file, vid, pl, wsOut, opts) {
+  try { await Promise.race([Promise.all(['800 40px "Cairo"', '800 40px "Tajawal"', '400 40px "Lalezar"', '800 40px "Noto Kufi Arabic"'].map(f => document.fonts.load(f, 'جرّب Abc'))), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
   const cv = $('cv'), ctx = cv.getContext('2d'), rtl = opts.lang !== 'en';
   if (!window.__AC) { window.__AC = new AudioContext(); window.__SRC = new Map(); } const ac = window.__AC; await ac.resume();
   const au = $('au'), useVo = useVoNow(), el = useVo ? au : vid; if (!window.__SRC.has(el)) window.__SRC.set(el, ac.createMediaElementSource(el));
@@ -327,10 +342,10 @@ $('tsf').onchange = async e => { const f = e.target.files[0]; timed = null; if (
     drawCaptions(octx, style, chunk(ws, st.n, st.dur, st.gap), t, true, ws, 1e6, '');
     const c = card.querySelector('canvas'); c.getContext('2d').drawImage(off, 0, 0, c.width, c.height);
   }
-  const cards = [...document.querySelectorAll('#styles .sty')]; const stat = { hormozi: .5, mrbeast: .5, podcast: 1.4, cinematic: .6, motion3d: .2, numbers: .62 };
+  const cards = [...document.querySelectorAll('#styles .sty')]; const stat = { neon: .5, karaoke: 1.0, marker: .5, pill: 1.2, comic: .5, hollow: .5, hormozi: .5, mrbeast: .5, podcast: 1.4, cinematic: .6, motion3d: .2, numbers: .62 };
   const draw = () => cards.forEach(c => { if (!c.classList.contains('on')) frame(c, stat[c.dataset.v]); });
   draw(); window.__previewsReady = true;
-  const fl = Promise.all(['800 40px "Noto Kufi Arabic"', '500 40px "Noto Naskh Arabic"'].map(f => document.fonts.load(f, 'جرّب ١٢٣')));
+  const fl = Promise.all(['800 40px "Noto Kufi Arabic"', '500 40px "Noto Naskh Arabic"', '800 40px "Cairo"', '800 40px "Tajawal"', '400 40px "Lalezar"'].map(f => document.fonts.load(f, 'جرّب ١٢٣')));
   Promise.race([fl, new Promise(r => setTimeout(r, 4000))]).then(draw).catch(() => {}); if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw).catch(() => {});
   const t0 = performance.now(); let last = 0;
   (function loop(now) { try { const on = document.querySelector('#styles .sty.on'); if (on && now - last > 50) { last = now; const L = on.dataset.v === 'cinematic' ? 3.4 : 2.6; frame(on, ((now - t0) / 1000) % L); } } catch (e) {} requestAnimationFrame(loop); })(t0);
