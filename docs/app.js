@@ -87,12 +87,14 @@ const STYLES = {
   numbers: { n: 3, font: '800 {s}px "Noto Kufi Arabic",Tahoma,sans-serif', size: 86, y: 1500, hi: '#ffc828', out: 9, nums: true },
 };
 function layoutLine(ctx, toks, font, size, rtl) {
-  ctx.font = font.replace('{s}', Math.round(size * S)); let sp = ctx.measureText(' ').width;
-  let ms = toks.map(t => ctx.measureText(t.text).width); let total = ms.reduce((a, b) => a + b, 0) + sp * (toks.length - 1);
-  if (total > W * 0.9) { const k = W * 0.9 / total; ms = ms.map(m => m * k); sp *= k; total = W * 0.9; }
+  const meas = sz => { ctx.font = font.replace('{s}', Math.round(sz * S)); const sp = ctx.measureText(' ').width;
+    const ms = toks.map(t => ctx.measureText(t.text).width); return { sp, ms, total: ms.reduce((a, b) => a + b, 0) + sp * (toks.length - 1) }; };
+  let m = meas(size), k = 1;
+  if (m.total > W * 0.9) { k = W * 0.9 / m.total; m = meas(size * k); }
+  const { sp, ms, total } = m;
   let x = rtl ? W / 2 + total / 2 : W / 2 - total / 2; const pos = [];
   toks.forEach((t, i) => { if (rtl) { x -= ms[i]; pos.push({ x, w: ms[i] }); x -= sp; } else { pos.push({ x, w: ms[i] }); x += ms[i] + sp; } });
-  return pos;
+  pos.k = k; return pos;
 }
 function drawText(ctx, text, x, y, fill, stroke, lw) { ctx.lineJoin = 'round'; if (lw) { ctx.lineWidth = lw * S * 2; ctx.strokeStyle = stroke; ctx.strokeText(text, x, y); } ctx.fillStyle = fill; ctx.fillText(text, x, y); }
 function drawCaptions(ctx, style, chunks, t, rtl, wsOut, total, hook) {
@@ -114,7 +116,7 @@ function drawCaptions(ctx, style, chunks, t, rtl, wsOut, total, hook) {
         let fill = '#fff';
         if (active) { fill = st.cols ? st.cols[(i + tk.text.length) % st.cols.length] : st.hi; if (st.pop !== false) sc = 1 + ((st.big || 1.15) - 1) * Math.max(0, 1 - age / 0.12) + 0; }
         ctx.save(); const cx = pos[i].x + pos[i].w / 2; ctx.translate(cx, y); ctx.scale(sc, sc);
-        ctx.font = st.font.replace('{s}', Math.round(st.size * S));
+        ctx.font = st.font.replace('{s}', Math.round(st.size * pos.k * S));
         if (style === 'cinematic') ctx.globalAlpha = Math.min(1, (t - ch[0].t0) / 0.25, (ch[ch.length - 1].t1 + 0.25 - t) / 0.25);
         ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.textAlign = 'center';
         drawText(ctx, tk.text, 0, 0, fill, '#000', style === 'podcast' ? 0 : st.out); ctx.restore(); ctx.textAlign = 'left'; ctx.direction = 'ltr';
