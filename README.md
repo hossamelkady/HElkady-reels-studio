@@ -62,3 +62,9 @@ MIT license.
 `docs/` is a static page that runs entirely in the browser (Canvas + WebAudio + MediaRecorder). Nothing is uploaded.
 Styles: hormozi, mrbeast, podcast, cinematic, motion3d, numbers.
 Paste the script for accurate captions. Optional voice-over file upload (replaces the video's sound, video loops). Auto-transcribe (Whisper base in the browser, about 80 MB download, dialect accuracy is limited) works. Use up to about 60 seconds of video. Output is MP4 or WebM depending on the browser. Rendering runs in real time.
+
+## Web tool: remake, timed script, Edge voices
+- **Remake** button re-renders with changed settings (style, language, hook, script) without re-uploading the video.
+- **Timed script file** (SRT, VTT, JSON `[{start,end,text}]`, or TXT lines like `0:03.5 --> 0:06 text`) drives caption timing.
+- **Generate voice-over** from the script with Microsoft Edge neural voices (ar-EG, ar-SA, ar-AE, en-US), placed at the cue times. It replaces the video's original audio; tick "keep original" to keep it. You can also upload a ready audio file.
+- Edge voices use Microsoft's unofficial read-aloud service straight from the browser. It only accepts requests from the Microsoft Edge browser, and it can change or throttle without notice. In other browsers, upload an audio file instead.

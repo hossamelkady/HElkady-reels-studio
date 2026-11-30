@@ -27,6 +27,14 @@ canvas{width:100%;max-width:360px;border-radius:12px;background:#000;display:blo
   <input id="file" type="file" accept="video/*">
   <label>1b) تعليق صوتي جاهز (اختياري، يستبدل صوت الفيديو، والفيديو يتكرر) / Voice-over file (optional)</label>
   <input id="vo" type="file" accept="audio/*">
+  <label>🗣 صوت مايكروسوفت Edge (توليد تعليق صوتي من السكربت) / Edge voice for generated voice-over</label>
+  <select id="gender"><option value="m">رجّال / Male</option><option value="f">ست / Female</option></select>
+  <p class="hint">⚠️ أصوات Edge بتشتغل بس لما تفتح الصفحة من متصفح <b>Microsoft Edge</b> (كمبيوتر أو موبايل). Chrome/Safari مايب يتقبلوش من مايكروسوفت. بدالها: ارفع ملف صوت جاهز في (1b). / Edge voices only work when this page is opened in the <b>Microsoft Edge</b> browser; otherwise upload a ready voice-over in 1b.</p>
+  <button class="sec" id="genvo">🗣 ولّد التعليق الصوتي من السكربت (Edge) / Generate voice-over from script</button>
+  <label><input type="checkbox" id="keep"> ✅ سيب صوت الفيديو الأصلي (متحطش التعليق الصوتي مكانه) / Keep original video audio</label>
+  <p class="hint" id="audiomode">الصوت: صوت الفيديو الأصلي. / Audio: original video audio.</p>
+  <label>1c) ملف سكربت بالتوقيت (اختياري): SRT / VTT / JSON / TXT، بيتحكم في توقيت الكابشن / Timed script file (optional)</label>
+  <input id="tsf" type="file" accept=".srt,.vtt,.json,.txt,.lrc,text/plain,application/json">
   <label>2) اللغة / Language</label>
   <select id="lang"><option value="egy">مصري</option><option value="msa">فصحى</option><option value="gulf">خليجي</option><option value="en">English</option></select>
   <label>3) الكلام المكتوب (يُنصح به، يصحح اللهجة) / Script (recommended)</label>
@@ -40,6 +48,7 @@ canvas{width:100%;max-width:360px;border-radius:12px;background:#000;display:blo
   <label>5) عنوان افتتاحي (اختياري) / Hook (optional)</label>
   <input id="hook" type="text">
   <button id="go">▶ اعمل الريل / Make reel</button>
+  <button class="sec" id="remake" disabled>🔁 أعد عمل الريل بالإعدادات الجديدة / Remake reel with new settings</button>
   <progress id="prog" value="0" max="1"></progress>
   <div id="log"></div>
 </div>

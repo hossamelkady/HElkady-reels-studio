@@ -3,8 +3,81 @@ const $ = id => document.getElementById(id);
 const W = 720, H = 1280, S = W / 1080, FPS = 30;
 const log = m => { $('log').textContent += m + '\n'; console.log(m); };
 const PUNCT = '،,.؟?!:؛;';
-let words = [], speech = [], audioBuf = null, videoBuf = null, voBuf = null;
+let timed = null, words = [], speech = [], audioBuf = null, videoBuf = null, voBuf = null;
 
+import { synth, VOICES } from './edgetts.js';
+let cues = [];
+const useVoNow = () => !!voBuf && !$('keep').checked;
+// ---------- timed script parsing ----------
+function toSec(x) { x = String(x).trim().replace(',', '.'); const p = x.split(':').map(Number); return p.reduce((a, v) => a * 60 + v, 0); }
+function splitCue(text, a, b) {
+  const toks = text.replace(/<[^>]+>/g, '').replace(/\{[^}]*\}/g, '').trim().split(/\s+/).filter(Boolean); if (!toks.length) return [];
+  const sum = toks.reduce((s, t) => s + Math.max(t.length, 1), 0); let c = 0;
+  return toks.map(t => { const w = Math.max(t.length, 1), o = { t0: a + (b - a) * c / sum, t1: a + (b - a) * (c + w) / sum, text: t }; c += w; return o; });
+}
+function parseTimed(raw, name) {
+  raw = raw.replace(/^\uFEFF/, '').trim(); let cues = [];
+  if (/^[\[{]/.test(raw)) {
+    let j = JSON.parse(raw); if (!Array.isArray(j)) j = j.words || j.segments || j.cues || [];
+    const num = v => typeof v === 'string' ? toSec(v) : v;
+    for (const c of j) { const a = num(c.start ?? c.t0 ?? c.from), b = num(c.end ?? c.t1 ?? c.to), t = c.text ?? c.word ?? ''; if (a != null && b != null) cues.push([a, b, t]); }
+  } else {
+    const re = /(\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3}|(\d{1,2}:)?\d{1,2}:\d{2}/.source;
+    const lines = raw.split(/\r?\n/); let i = 0;
+        const lrc = new RegExp('^\\s*\\[(' + re + ')\\]\\s*(.*)');
+    const simple = new RegExp('^\\s*(' + re + ')\\s+(.+)');
+    for (i = 0; i < lines.length; i++) {
+      let m = null;
+      if (lines[i].includes('-->')) { const [l, r] = lines[i].split('-->'); const tm = x => (x.trim().match(/[0-9:.,]+/) || [''])[0];
+        if (/\d:\d/.test(l) && /\d:\d/.test(r)) { const tx = []; while (i + 1 < lines.length && lines[i + 1].trim()) tx.push(lines[++i]); cues.push([toSec(tm(l)), toSec(tm(r)), tx.join(' ')]); continue; } }
+      m = lines[i].match(lrc) || lines[i].match(simple); if (m) cues.push([toSec(m[1]), null, m[m.length - 1]]);
+    }
+    for (let k = 0; k < cues.length; k++) if (cues[k][1] == null) cues[k][1] = k + 1 < cues.length ? cues[k + 1][0] : cues[k][0] + 2.5;
+  }
+  window.__cues = cues.map(c => ({ a: c[0], b: c[1], text: String(c[2]).replace(/<[^>]+>/g, '').trim() })).filter(c => c.text);
+  const out = []; for (const [a, b, t] of cues) out.push(...splitCue(String(t), a, Math.max(b, a + 0.2)));
+  return out;
+}
+function wavBlob(buf) {
+  const n = buf.length, ch = buf.getChannelData(0), sr = buf.sampleRate, ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
+  const w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, ch[i])) * 32767, true);
+  return new Blob([ab], { type: 'audio/wav' });
+}
+async function genVO() {
+  const lang = $('lang').value, V = VOICES[lang], voice = V[$('gender').value];
+  let list = (timed && window.__cues && window.__cues.length) ? window.__cues.map(c => ({ ...c })) : null, isTimed = !!list;
+  if (!list) { const t = $('script').value.trim(); if (!t) return log('اكتب السكربت أو ارفع ملف التوقيت الأول. / Add a script or timed file first.');
+    list = t.split(/(?<=[.!؟?۔،,؛;])\s+|\n+/).map(x => x.trim()).filter(x => x.length > 1).map(text => ({ text })); }
+  $('genvo').disabled = true; const ctx = new AudioContext(); const bufs = [];
+  try {
+    for (let i = 0; i < list.length; i++) { log(`توليد الصوت ${i + 1}/${list.length} (${voice})...`); $('prog').value = i / list.length;
+      bufs.push(await ctx.decodeAudioData(await (await synth(list[i].text, voice, V.lang)).arrayBuffer())); }
+    let t = 0.2; const placed = [];
+    list.forEach((c, i) => { const d = bufs[i].duration; let start = isTimed ? c.a : t, rate = 1;
+      if (isTimed) { const win = c.b - c.a; rate = Math.min(1.4, Math.max(1, d / win)); } else { start = t; }
+      const len = d / rate; placed.push({ start, rate, buf: bufs[i], end: start + len }); t = start + len + 0.3; });
+    const total = Math.max(...placed.map(p => p.end)) + 0.4, sr = 24000;
+    const oc = new OfflineAudioContext(1, Math.ceil(total * sr), sr);
+    placed.forEach(p => { const s = oc.createBufferSource(); s.buffer = p.buf; s.playbackRate.value = p.rate; s.connect(oc.destination); s.start(p.start); });
+    voBuf = await oc.startRendering(); $('au').src = URL.createObjectURL(wavBlob(voBuf)); $('keep').checked = false;
+    // timing for captions comes from where each cue was placed
+    const ws = []; placed.forEach((p, i) => ws.push(...splitCue(list[i].text, p.start, Math.max(p.end, p.start + 0.2))));
+    timed = ws; if (!isTimed) $('script').value = list.map(c => c.text).join(' ');
+    log(`✔ تم توليد التعليق الصوتي (${voBuf.duration.toFixed(1)}s). اضغط "اعمل الريل". / voice-over ready`);
+    const over = placed.filter((p, i) => isTimed && p.rate >= 1.4 && bufs[i].duration / 1.4 > list[i].b - list[i].a + 0.05).length;
+    if (over) log(`تنبيه: ${over} جملة أطول من وقتها حتى بعد التسريع، طوّل التوقيت أو قصّر النص. / ${over} cue(s) longer than their slot`);
+    refreshAudio();
+  } catch (err) { log('فشل توليد صوت Edge / Edge TTS failed: ' + err.message + '\n' + (/Edg(A|iOS)?\//.test(navigator.userAgent) ? '' : 'السبب غالبا إنك مش على متصفح Edge: افتح الصفحة من Edge. / Not in Edge browser: open this page in Microsoft Edge.\n') + 'أو ارفع ملف صوت جاهز في (1b). / Or upload a ready voice-over file in 1b.'); }
+  ctx.close(); $('genvo').disabled = false;
+}
+$('genvo').onclick = genVO;
+function setMode() {
+  const vo = useVoNow();
+  $('audiomode').textContent = voBuf ? (vo ? 'الصوت: التعليق الصوتي بيستبدل صوت الفيديو. / Audio: voice-over replaces the video audio.' : 'الصوت: صوت الفيديو الأصلي (التعليق الصوتي متجاهل). / Audio: original kept, voice-over ignored.') : 'الصوت: صوت الفيديو الأصلي. / Audio: original video audio.';
+}
 // ---------- audio analysis ----------
 async function loadAudio(file) {
   const ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 16000);
@@ -161,7 +234,7 @@ function sfxDing(ac, dest, when) {
 async function render(file, vid, pl, wsOut, opts) {
   const cv = $('cv'), ctx = cv.getContext('2d'), rtl = opts.lang !== 'en';
   const ac = new AudioContext(); await ac.resume();
-  const au = $('au'), useVo = !!voBuf; const src = ac.createMediaElementSource(useVo ? au : vid), dest = ac.createMediaStreamDestination(); src.connect(dest);
+  const au = $('au'), useVo = useVoNow(); const src = ac.createMediaElementSource(useVo ? au : vid), dest = ac.createMediaStreamDestination(); src.connect(dest);
   const stream = cv.captureStream(FPS); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
   const mime = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6e6 }); const parts = [];
@@ -205,7 +278,7 @@ $('vo').onchange = async e => {
   refreshAudio();
 };
 function refreshAudio() {
-  audioBuf = voBuf || videoBuf; if (!audioBuf) return; speech = detectSpeech(audioBuf); words = [];
+  setMode(); audioBuf = useVoNow() ? voBuf : videoBuf; if (!audioBuf) return; speech = detectSpeech(audioBuf); words = [];
   log(`المدة ${audioBuf.duration.toFixed(1)}s، ${speech.length} مقطع كلام. / ${speech.length} speech parts`);
 }
 $('whisper').onclick = async () => {
@@ -213,19 +286,22 @@ $('whisper').onclick = async () => {
   try { words = await whisperWords(audioBuf, $('lang').value); $('script').value = words.map(w => w.text).join(' '); log(`Whisper: ${words.length} كلمة. راجع النص وصححه قبل ما تكمل. / words; fix the text if needed.`); }
   catch (err) { log('Whisper فشل / failed: ' + err.message); }
 };
-$('go').onclick = async () => {
+async function makeReel() {
   if (!audioBuf) return log('اختار فيديو الأول. / Pick a video first.');
-  $('go').disabled = true; $('dl').hidden = true;
+  $('go').disabled = $('remake').disabled = true; $('dl').hidden = true;
   try {
     const script = $('script').value.trim();
     let ws = words;
-    if (script) ws = (words.length && words.map(w => w.text).join(' ') === script) ? words : alignScript(script, speech);
+    if (timed && timed.length) { ws = timed; $('script').value = timed.map(w => w.text).join(' '); } else if (script) ws = (words.length && words.map(w => w.text).join(' ') === script) ? words : alignScript(script, speech);
     if (!ws.length) throw new Error('اكتب النص أو استخدم التفريغ التلقائي / Add a script or use auto-transcribe');
     const pl = plan(ws, audioBuf.duration); log(`${pl.segs.length} لقطة، المدة ${pl.total.toFixed(1)}s. بيتصدّر بالوقت الحقيقي... / rendering in real time...`);
     const wsOut = ws.map(w => ({ t0: pl.out(w.t0), t1: pl.out(w.t1), text: w.text }));
     const blob = await render(null, $('v'), pl, wsOut, { style: $('style').value, lang: $('lang').value, hook: $('hook').value.trim() });
     const url = URL.createObjectURL(blob); $('dl').href = url; $('dl').download = 'reel.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'); $('dl').hidden = false;
-    window.__reelDone = { size: blob.size, type: blob.type, dur: pl.total, url }; log(`جاهز ✔ ${(blob.size / 1e6).toFixed(1)}MB`);
+    window.__reelDone = { size: blob.size, type: blob.type, dur: pl.total, url }; $('remake').disabled = false; log(`جاهز ✔ ${(blob.size / 1e6).toFixed(1)}MB`);
   } catch (err) { log('خطأ / Error: ' + err.message); console.error(err); }
-  $('go').disabled = false;
-};
+  $('go').disabled = $('remake').disabled = false;
+}
+$('go').onclick = makeReel; $('remake').onclick = () => { $('log').textContent = ''; makeReel(); };
+$('keep').onchange = refreshAudio;
+$('tsf').onchange = async e => { const f = e.target.files[0]; timed = null; if (!f) return log('تم مسح ملف التوقيت. / timed file cleared'); try { timed = parseTimed(await f.text(), f.name); if (!timed.length) throw new Error('no cues'); log(`ملف التوقيت: ${timed.length} كلمة من ${timed[0].t0.toFixed(1)}s إلى ${timed[timed.length-1].t1.toFixed(1)}s. / timed file loaded`); } catch (err) { timed = null; log('تعذر قراءة ملف التوقيت / could not parse: ' + err.message); } };
