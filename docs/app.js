@@ -307,15 +307,21 @@ $('tsf').onchange = async e => { const f = e.target.files[0]; timed = null; if (
 
 // ---------- live style previews on the cards (same renderer as the real output) ----------
 (async () => {
-  try { await Promise.all(['800 40px "Noto Kufi Arabic"', '500 40px "Noto Naskh Arabic"'].map(f => document.fonts.load(f, 'جرّب ١٢٣'))); } catch (e) {}
   const off = document.createElement('canvas'); off.width = W; off.height = H; const octx = off.getContext('2d');
   const sample = style => (style === 'numbers' ? [['حقق', 0], ['١٠٠٠٠', .5], ['مشاهدة', 1]] : [['جرّب', 0], ['الأداة', .45], ['دلوقتي', .9], ['وشوف', 1.35], ['النتيجة', 1.8]])
     .map(([text, t0]) => ({ text, t0, t1: t0 + .4 }));
   const cache = {};
+  function simple(card) {
+    const c = card.querySelector('canvas'), x = c.getContext('2d'); x.fillStyle = '#1b2a55'; x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.direction = 'rtl'; x.font = '800 34px Tahoma,Arial,sans-serif'; x.lineWidth = 6; x.strokeStyle = '#000'; x.strokeText('جرّب الأداة', c.width / 2, c.height * .62); x.fillText('جرّب الأداة', c.width / 2, c.height * .62);
+  }
   function frame(card, t) {
+    try { frame2(card, t); } catch (e) { console.warn('preview', e); try { simple(card); } catch (e2) {} }
+  }
+  function frame2(card, t) {
     const style = card.dataset.v; const ws = cache[style] || (cache[style] = sample(style)); const st = STYLES[style];
     const g = octx.createLinearGradient(0, 0, W * .6, H); g.addColorStop(0, '#2a4a8c'); g.addColorStop(1, '#10162e'); octx.fillStyle = g; octx.fillRect(0, 0, W, H);
-    octx.fillStyle = '#c98a45'; octx.beginPath(); octx.roundRect(W / 2 - 190, 800, 380, 600, 80); octx.fill();
+    octx.fillStyle = '#c98a45'; octx.fillRect(W / 2 - 190, 840, 380, 440); octx.beginPath(); octx.arc(W / 2 - 110, 840, 80, 0, 7); octx.arc(W / 2 + 110, 840, 80, 0, 7); octx.fill(); octx.fillRect(W / 2 - 110, 760, 220, 90);
     octx.fillStyle = '#efc19b'; octx.beginPath(); octx.arc(W / 2, 640, 150, 0, 7); octx.fill(); octx.fillStyle = '#2a1f1f'; octx.beginPath(); octx.arc(W / 2, 600, 160, Math.PI, 0); octx.fill();
     drawCaptions(octx, style, chunk(ws, st.n, st.dur, st.gap), t, true, ws, 1e6, '');
     const c = card.querySelector('canvas'); c.getContext('2d').drawImage(off, 0, 0, c.width, c.height);
@@ -323,7 +329,9 @@ $('tsf').onchange = async e => { const f = e.target.files[0]; timed = null; if (
   const cards = [...document.querySelectorAll('#styles .sty')]; const stat = { hormozi: .5, mrbeast: .5, podcast: 1.4, cinematic: .6, motion3d: .2, numbers: .62 };
   const draw = () => cards.forEach(c => { if (!c.classList.contains('on')) frame(c, stat[c.dataset.v]); });
   draw(); window.__previewsReady = true;
+  const fl = Promise.all(['800 40px "Noto Kufi Arabic"', '500 40px "Noto Naskh Arabic"'].map(f => document.fonts.load(f, 'جرّب ١٢٣')));
+  Promise.race([fl, new Promise(r => setTimeout(r, 4000))]).then(draw).catch(() => {}); if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw).catch(() => {});
   const t0 = performance.now(); let last = 0;
-  (function loop(now) { const on = document.querySelector('#styles .sty.on'); if (on && now - last > 50) { last = now; const L = on.dataset.v === 'cinematic' ? 3.4 : 2.6; frame(on, ((now - t0) / 1000) % L); } requestAnimationFrame(loop); })(t0);
+  (function loop(now) { try { const on = document.querySelector('#styles .sty.on'); if (on && now - last > 50) { last = now; const L = on.dataset.v === 'cinematic' ? 3.4 : 2.6; frame(on, ((now - t0) / 1000) % L); } } catch (e) {} requestAnimationFrame(loop); })(t0);
   cards.forEach(c => c.addEventListener('click', () => setTimeout(draw, 0)));
 })();
