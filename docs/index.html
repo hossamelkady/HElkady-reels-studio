@@ -3,61 +3,121 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reels Studio | استوديو الريلز</title>
+<title>استوديو الريلز | Reels Studio</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;800&family=Noto+Naskh+Arabic:wght@500&family=Noto+Sans:wght@700;800&display=swap">
 <style>
-:root{--y:#ffd700;--bg:#10131f;--card:#1a1f33;--tx:#f2f4fa}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:'Noto Kufi Arabic',Tahoma,sans-serif}
-main{max-width:920px;margin:0 auto;padding:20px}h1{margin:.2em 0}small,.hint{color:#9aa3c0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
-.card{background:var(--card);border-radius:14px;padding:16px}label{display:block;margin:10px 0 4px}
-select,input[type=text],textarea,input[type=file]{width:100%;padding:10px;border-radius:8px;border:1px solid #333b5c;background:#0e1120;color:var(--tx);font:inherit}
-textarea{min-height:90px}button{background:var(--y);color:#000;border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer;margin:6px 0}
-button.sec{background:#2a3150;color:var(--tx)}button:disabled{opacity:.5}
-canvas{width:100%;max-width:360px;border-radius:12px;background:#000;display:block;margin:auto}
-#log{font-size:.85em;white-space:pre-wrap;color:#9aa3c0;min-height:3em}progress{width:100%}
+:root{--y:#ffd700;--bg:#0e1120;--card:#171c31;--line:#2a3150;--tx:#f2f4fa;--mut:#9aa3c0;--ok:#2ecc71}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Noto Kufi Arabic',Tahoma,sans-serif;font-size:16px;line-height:1.6}
+main{max-width:560px;margin:0 auto;padding:18px 16px 60px}
+header{text-align:center;margin:6px 0 18px}header h1{margin:0;font-size:1.6rem}header p{margin:4px 0 0;color:var(--mut);font-size:.9rem}
+.step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.step h2{margin:0 0 12px;font-size:1.05rem;display:flex;align-items:center;gap:10px}
+.num{width:28px;height:28px;border-radius:50%;background:var(--y);color:#000;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:.95rem;flex:none}
+.pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-height:110px;border:2px dashed #3a4470;border-radius:14px;background:#10142a;color:var(--tx);cursor:pointer;text-align:center;padding:14px}
+.pick b{font-size:1.1rem}.pick span{color:var(--mut);font-size:.85rem}.pick.has{border-style:solid;border-color:var(--ok)}
+.pick input{display:none}
+.styles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sty{border:2px solid transparent;border-radius:14px;background:#10142a;padding:0;cursor:pointer;color:var(--tx);font:inherit;overflow:hidden;text-align:center}
+.sty.on{border-color:var(--y);box-shadow:0 0 0 2px #ffd70055}
+.thumb{height:84px;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#27407a,#12182f);font-size:1.15rem;line-height:1.2;padding:4px}
+.sty small{display:block;padding:6px 2px 8px;font-size:.8rem}
+.t-hormozi{color:#fff;font-weight:800;-webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:0 0 0 #000}
+.t-hormozi i{color:#ffe600;font-style:normal}
+.t-mrbeast{font-family:'Noto Sans',sans-serif;font-weight:800;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill;font-size:1.3rem}.t-mrbeast i{color:#3dff6a;font-style:normal}
+.t-podcast{background:#000c;padding:4px 10px;border-radius:6px;font-weight:700;font-size:.95rem}
+.t-cinematic{font-family:'Noto Naskh Arabic',serif;letter-spacing:.06em;font-weight:500;color:#f3ead7;text-shadow:0 2px 6px #000}
+.t-motion3d{font-weight:800;font-size:1.3rem;background:linear-gradient(#fff,#ff8a00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(3px 4px 0 #0008)}
+.t-numbers{font-family:'Noto Sans',sans-serif;font-weight:800;font-size:1.5rem;color:var(--y);-webkit-text-stroke:2px #000;paint-order:stroke fill}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{flex:1;min-width:70px;padding:10px 8px;border-radius:12px;border:2px solid var(--line);background:#10142a;color:var(--tx);font:inherit;cursor:pointer;text-align:center;margin:0}
+.chip.on{border-color:var(--y);background:#2b2a12}
+.lbl{color:var(--mut);font-size:.85rem;margin-top:14px}
+label.row{display:flex;align-items:center;gap:10px;cursor:pointer}label.row input{width:20px;height:20px;accent-color:var(--y)}
+button{font:inherit;cursor:pointer}
+.big{width:100%;background:var(--y);color:#000;border:0;border-radius:16px;padding:18px;font-size:1.3rem;font-weight:800}
+.big:disabled{opacity:.45;cursor:default}
+.btn2{width:100%;background:#2a3150;color:var(--tx);border:0;border-radius:14px;padding:14px;font-weight:700;margin-top:10px}
+.ok{background:var(--ok);color:#04210f}
+#status{margin-top:12px;text-align:center;color:var(--mut);min-height:1.6em;font-size:.95rem}
+progress{width:100%;height:10px;margin-top:8px;accent-color:var(--y)}
+#cvbox{margin-top:14px;display:none}canvas,#out{width:100%;max-width:300px;border-radius:14px;background:#000;display:block;margin:auto}
+#result{display:none}
+details.adv{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 16px;margin-bottom:14px}
+details.adv summary{padding:12px 0;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+details.adv summary::after{content:'▾';color:var(--mut)}details[open].adv summary::after{content:'▴'}
+details.adv h3{margin:18px 0 4px;font-size:.95rem;color:var(--y)}
+.hint{color:var(--mut);font-size:.82rem;margin:2px 0 6px}
+textarea,input[type=text],select{width:100%;padding:11px;border-radius:10px;border:1px solid #333b5c;background:#0b0e1c;color:var(--tx);font:inherit}
+textarea{min-height:90px}
+.file2{display:block;width:100%;padding:11px;border-radius:10px;border:1px dashed #3a4470;background:#0b0e1c;color:var(--tx);cursor:pointer;text-align:center;font-size:.9rem}.file2 input{display:none}
+#log{font-size:.78rem;white-space:pre-wrap;color:var(--mut);max-height:120px;overflow:auto;margin:10px 0 14px}
 </style>
 </head>
 <body><main>
-<h1>🎬 استوديو الريلز <small>Reels Studio</small></h1>
-<p class="hint">كل الشغل بيتم على جهازك. الفيديو مش بيترفع على أي سيرفر. / Everything runs in your browser. Your video is never uploaded.</p>
-<div class="grid">
-<div class="card">
-  <label>1) فيديو خام / Raw video (best up to 60s)</label>
-  <input id="file" type="file" accept="video/*">
-  <label>1b) تعليق صوتي جاهز (اختياري، يستبدل صوت الفيديو، والفيديو يتكرر) / Voice-over file (optional)</label>
-  <input id="vo" type="file" accept="audio/*">
-  <label>🗣 صوت مايكروسوفت Edge (توليد تعليق صوتي من السكربت) / Edge voice for generated voice-over</label>
-  <select id="gender"><option value="m">رجّال / Male</option><option value="f">ست / Female</option></select>
-  <p class="hint">⚠️ أصوات Edge بتشتغل بس لما تفتح الصفحة من متصفح <b>Microsoft Edge</b> (كمبيوتر أو موبايل). Chrome/Safari مايب يتقبلوش من مايكروسوفت. بدالها: ارفع ملف صوت جاهز في (1b). / Edge voices only work when this page is opened in the <b>Microsoft Edge</b> browser; otherwise upload a ready voice-over in 1b.</p>
-  <button class="sec" id="genvo">🗣 ولّد التعليق الصوتي من السكربت (Edge) / Generate voice-over from script</button>
-  <label><input type="checkbox" id="keep"> ✅ سيب صوت الفيديو الأصلي (متحطش التعليق الصوتي مكانه) / Keep original video audio</label>
-  <p class="hint" id="audiomode">الصوت: صوت الفيديو الأصلي. / Audio: original video audio.</p>
-  <label>1c) ملف سكربت بالتوقيت (اختياري): SRT / VTT / JSON / TXT، بيتحكم في توقيت الكابشن / Timed script file (optional)</label>
-  <input id="tsf" type="file" accept=".srt,.vtt,.json,.txt,.lrc,text/plain,application/json">
-  <label>2) اللغة / Language</label>
-  <select id="lang"><option value="egy">مصري</option><option value="msa">فصحى</option><option value="gulf">خليجي</option><option value="en">English</option></select>
-  <label>3) الكلام المكتوب (يُنصح به، يصحح اللهجة) / Script (recommended)</label>
-  <textarea id="script" placeholder="اكتب هنا الكلام اللي في الفيديو بالظبط... / Paste exactly what is said"></textarea>
-  <button class="sec" id="whisper">🧠 تفريغ تلقائي (Whisper، تحميل ~80MB أول مرة) / Auto-transcribe</button>
-  <label>4) الستايل / Style</label>
-  <select id="style">
-   <option value="hormozi">hormozi</option><option value="mrbeast">mrbeast</option><option value="podcast">podcast</option>
-   <option value="cinematic">cinematic</option><option value="motion3d">motion3d</option><option value="numbers">numbers</option>
-  </select>
-  <label>5) عنوان افتتاحي (اختياري) / Hook (optional)</label>
-  <input id="hook" type="text">
-  <button id="go">▶ اعمل الريل / Make reel</button>
-  <button class="sec" id="remake" disabled>🔁 أعد عمل الريل بالإعدادات الجديدة / Remake reel with new settings</button>
-  <progress id="prog" value="0" max="1"></progress>
+<header><h1>🎬 استوديو الريلز</h1><p>كل الشغل على جهازك، الفيديو مش بيترفع لأي مكان</p></header>
+
+<section class="step">
+  <h2><span class="num">1</span> اختار الفيديو</h2>
+  <label class="pick" id="pickbox"><input id="file" type="file" accept="video/*"><b id="picktxt">📁 اضغط واختار فيديو</b><span id="picksub">فيديو خام لحد دقيقة</span></label>
+</section>
+
+<section class="step">
+  <h2><span class="num">2</span> اختار الستايل واللغة</h2>
+  <div class="styles" id="styles">
+    <button class="sty on" data-v="hormozi"><div class="thumb"><span class="t-hormozi">كلام <i>قوي</i></span></div><small>قوي وعريض</small></button>
+    <button class="sty" data-v="mrbeast"><div class="thumb"><span class="t-mrbeast">جامد <i>جدًا</i></span></div><small>ملوّن وحماسي</small></button>
+    <button class="sty" data-v="podcast"><div class="thumb"><span class="t-podcast">حوار هادي</span></div><small>بودكاست</small></button>
+    <button class="sty" data-v="cinematic"><div class="thumb"><span class="t-cinematic">لقطة سينمائية</span></div><small>سينمائي</small></button>
+    <button class="sty" data-v="motion3d"><div class="thumb"><span class="t-motion3d">بُعد ثالث</span></div><small>ثلاثي الأبعاد</small></button>
+    <button class="sty" data-v="numbers"><div class="thumb"><span class="t-numbers">١٠٠٠٠</span></div><small>أرقام بتلمع</small></button>
+  </div>
+  <div class="lbl">لهجة الكلام</div>
+  <div class="chips" id="langs">
+    <button class="chip on" data-v="egy">مصري</button><button class="chip" data-v="msa">فصحى</button><button class="chip" data-v="gulf">خليجي</button><button class="chip" data-v="en">English</button>
+  </div>
+  <input type="hidden" id="style" value="hormozi"><input type="hidden" id="lang" value="egy">
+</section>
+
+<section class="step">
+  <h2><span class="num">3</span> اعمل الريل</h2>
+  <label class="row"><input type="checkbox" id="auto" checked><span>اكتب الكلام تلقائي من الفيديو</span></label>
+  <p class="hint" style="margin-top:6px">أول مرة بيحمّل نموذج صغير وبيخلص في دقيقة تقريبًا. الكتابة التلقائية بتغلط في اللهجات، فلو عندك الكلام الصقه من الإعدادات المتقدمة لنتيجة أدق.</p>
+  <button class="big" id="go">✨ اعمل الريل</button>
+  <progress id="prog" value="0" max="1" hidden></progress>
+  <div id="status"></div>
+  <div id="cvbox"><canvas id="cv" width="720" height="1280"></canvas></div>
+</section>
+
+<section class="step" id="result">
+  <h2>🎉 الريل جاهز</h2>
+  <video id="out" controls playsinline></video>
+  <a id="dl" download="reel.mp4" hidden style="text-decoration:none"><button class="big ok" style="margin-top:14px">⬇ نزّل الريل</button></a>
+  <button class="btn2" id="remake">🔁 اعمل الريل تاني (بعد ما تغيّر الستايل أو الإعدادات)</button>
+  <p class="hint" style="text-align:center">غيّر الستايل أو اللغة من فوق أو من الإعدادات المتقدمة، وبعدين دوس الزر.</p>
+</section>
+
+<details class="adv">
+  <summary>⚙️ إعدادات متقدمة (اختياري)</summary>
+  <h3>الكلام المكتوب</h3>
+  <p class="hint">لو التفريغ التلقائي غلط في اللهجة، اكتب أو صحّح الكلام هنا. الكابشن هيمشي عليه.</p>
+  <textarea id="script" placeholder="اكتب أو الصق الكلام اللي في الفيديو بالظبط..."></textarea>
+  <h3>ملف سكربت بالتوقيت</h3>
+  <p class="hint">SRT أو VTT أو JSON أو TXT. التوقيت بيتحكم في الكابشن.</p>
+  <label class="file2"><input id="tsf" type="file" accept=".srt,.vtt,.json,.txt,.lrc,text/plain,application/json"><span id="tsftxt">📄 اختار ملف السكربت</span></label>
+  <h3>الصوت</h3>
+  <p class="hint">ولّد صوت بشري من السكربت (صوت Edge). بيشتغل بس في متصفح Microsoft Edge. بدله ارفع ملف صوت جاهز.</p>
+  <select id="gender"><option value="m">صوت رجّال</option><option value="f">صوت ست</option></select>
+  <button class="btn2" id="genvo">🗣 ولّد التعليق الصوتي من السكربت</button>
+  <label class="file2" style="margin-top:10px"><input id="vo" type="file" accept="audio/*"><span>🎙 أو ارفع ملف تعليق صوتي جاهز</span></label>
+  <label class="row" style="margin-top:12px"><input type="checkbox" id="keep"><span>سيب صوت الفيديو الأصلي (متحطش التعليق مكانه)</span></label>
+  <p class="hint" id="audiomode"></p>
+  <h3>عنوان افتتاحي</h3>
+  <input id="hook" type="text" placeholder="مثال: ٣ أسرار للريل الناجح">
+  <h3>سجل التفاصيل</h3>
   <div id="log"></div>
-</div>
-<div class="card">
-  <canvas id="cv" width="720" height="1280"></canvas>
-  <div style="text-align:center"><a id="dl" download="reel.webm" hidden><button>⬇ تحميل / Download</button></a></div>
-  <p class="hint">الناتج WebM على Chrome/Android. / Output is WebM (MP4 where the browser supports it).</p>
-</div>
-</div>
+</details>
+
 <audio id="au" preload="auto" style="display:none"></audio>
 <video id="v" playsinline preload="auto" style="display:none"></video>
 <script type="module" src="app.js"></script>

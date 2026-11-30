@@ -1,7 +1,7 @@
 // Reels Studio (browser). Canvas draws the frames, WebAudio mixes sound, MediaRecorder saves the file.
 const $ = id => document.getElementById(id);
 const W = 720, H = 1280, S = W / 1080, FPS = 30;
-const log = m => { $('log').textContent += m + '\n'; console.log(m); };
+const log = m => { $('log').textContent += m + '\n'; $('status').textContent = m.split(' / ')[0]; console.log(m); };
 const PUNCT = '،,.؟?!:؛;';
 let timed = null, words = [], speech = [], audioBuf = null, videoBuf = null, voBuf = null;
 
@@ -108,10 +108,11 @@ function alignScript(text, spans) {
   for (const t of toks) { const w = Math.max(t.length, 1); out.push({ t0: toReal(c / wsum * total), t1: toReal((c + w) / wsum * total), text: t }); c += w; }
   return out;
 }
+const MODEL = ((navigator.deviceMemory || 2) >= 8 && !/Mobi|Android/i.test(navigator.userAgent)) ? 'Xenova/whisper-base' : 'Xenova/whisper-tiny';
 async function whisperWords(a, lang) {
   log('جاري تحميل نموذج Whisper... / Loading Whisper model...');
   const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');
-  const asr = await pipeline('automatic-speech-recognition', 'Xenova/whisper-base', { progress_callback: p => { if (p.status === 'progress') $('prog').value = (p.progress || 0) / 100; } });
+  const asr = await pipeline('automatic-speech-recognition', MODEL, { dtype: 'q8', device: 'wasm', progress_callback: p => { if (p.status === 'progress') $('prog').value = (p.progress || 0) / 100; } });
   const off = new OfflineAudioContext(1, Math.ceil(a.duration * 16000), 16000);
   const s = off.createBufferSource(); s.buffer = a; s.connect(off.destination); s.start();
   const mono = (await off.startRendering()).getChannelData(0);
@@ -269,7 +270,7 @@ async function render(file, vid, pl, wsOut, opts) {
 // ---------- UI ----------
 $('file').onchange = async e => {
   const f = e.target.files[0]; if (!f) return; $('log').textContent = '';
-  $('v').src = URL.createObjectURL(f); log('تحليل الصوت... / Analysing audio...');
+  $('v').src = URL.createObjectURL(f); $('pickbox').classList.add('has'); $('picktxt').textContent = '✅ ' + f.name; $('picksub').textContent = 'دوس تاني لو عايز تغيّر الفيديو'; log('تحليل الصوت... / Analysing audio...');
   videoBuf = await loadAudio(f); refreshAudio();
 };
 $('vo').onchange = async e => {
@@ -281,27 +282,24 @@ function refreshAudio() {
   setMode(); audioBuf = useVoNow() ? voBuf : videoBuf; if (!audioBuf) return; speech = detectSpeech(audioBuf); words = [];
   log(`المدة ${audioBuf.duration.toFixed(1)}s، ${speech.length} مقطع كلام. / ${speech.length} speech parts`);
 }
-$('whisper').onclick = async () => {
-  if (!audioBuf) return log('اختار فيديو الأول. / Pick a video first.');
-  try { words = await whisperWords(audioBuf, $('lang').value); $('script').value = words.map(w => w.text).join(' '); log(`Whisper: ${words.length} كلمة. راجع النص وصححه قبل ما تكمل. / words; fix the text if needed.`); }
-  catch (err) { log('Whisper فشل / failed: ' + err.message); }
-};
 async function makeReel() {
   if (!audioBuf) return log('اختار فيديو الأول. / Pick a video first.');
-  $('go').disabled = $('remake').disabled = true; $('dl').hidden = true;
+  $('go').disabled = $('remake').disabled = true; $('prog').hidden = false; $('prog').value = 0; $('cvbox').style.display = 'block'; $('cvbox').scrollIntoView({ behavior: 'smooth', block: 'center' });
   try {
     const script = $('script').value.trim();
     let ws = words;
-    if (timed && timed.length) { ws = timed; $('script').value = timed.map(w => w.text).join(' '); } else if (script) ws = (words.length && words.map(w => w.text).join(' ') === script) ? words : alignScript(script, speech);
-    if (!ws.length) throw new Error('اكتب النص أو استخدم التفريغ التلقائي / Add a script or use auto-transcribe');
+    if (timed && timed.length) { ws = timed; $('script').value = timed.map(w => w.text).join(' '); } else if (!script && !words.length && $('auto').checked) { log('بكتب الكلام من الفيديو...'); words = await whisperWords(audioBuf, $('lang').value); $('script').value = words.map(w => w.text).join(' '); ws = words; log(`تم كتابة ${words.length} كلمة. لو فيها غلط صحّحها من الإعدادات المتقدمة وأعد عمل الريل.`); } else if (script) ws = (words.length && words.map(w => w.text).join(' ') === script) ? words : alignScript(script, speech);
+    if (!ws.length) throw new Error('مفيش كلام. فعّل "اكتب الكلام تلقائي" أو اكتبه في الإعدادات المتقدمة. / No script');
     const pl = plan(ws, audioBuf.duration); log(`${pl.segs.length} لقطة، المدة ${pl.total.toFixed(1)}s. بيتصدّر بالوقت الحقيقي... / rendering in real time...`);
     const wsOut = ws.map(w => ({ t0: pl.out(w.t0), t1: pl.out(w.t1), text: w.text }));
     const blob = await render(null, $('v'), pl, wsOut, { style: $('style').value, lang: $('lang').value, hook: $('hook').value.trim() });
-    const url = URL.createObjectURL(blob); $('dl').href = url; $('dl').download = 'reel.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'); $('dl').hidden = false;
-    window.__reelDone = { size: blob.size, type: blob.type, dur: pl.total, url }; $('remake').disabled = false; log(`جاهز ✔ ${(blob.size / 1e6).toFixed(1)}MB`);
-  } catch (err) { log('خطأ / Error: ' + err.message); console.error(err); }
+    const url = URL.createObjectURL(blob); $('out').src = url; $('result').style.display = 'block'; $('cvbox').style.display = 'none'; $('prog').hidden = true; $('result').scrollIntoView({ behavior: 'smooth' }); $('dl').href = url; $('dl').download = 'reel.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'); $('dl').hidden = false;
+    window.__reelDone = { size: blob.size, type: blob.type, dur: pl.total, url }; $('remake').disabled = false; log(`جاهز ✔ ${(blob.size / 1e6).toFixed(1)}MB`); $('go').textContent = '✨ اعمل الريل من الأول';
+  } catch (err) { log('حصلت مشكلة / Error: ' + err.message); console.error(err); }
   $('go').disabled = $('remake').disabled = false;
 }
 $('go').onclick = makeReel; $('remake').onclick = () => { $('log').textContent = ''; makeReel(); };
+document.querySelectorAll('#styles .sty').forEach(b => b.onclick = () => { document.querySelectorAll('#styles .sty').forEach(x => x.classList.remove('on')); b.classList.add('on'); $('style').value = b.dataset.v; });
+document.querySelectorAll('#langs .chip').forEach(b => b.onclick = () => { document.querySelectorAll('#langs .chip').forEach(x => x.classList.remove('on')); b.classList.add('on'); $('lang').value = b.dataset.v; words = []; });
 $('keep').onchange = refreshAudio;
-$('tsf').onchange = async e => { const f = e.target.files[0]; timed = null; if (!f) return log('تم مسح ملف التوقيت. / timed file cleared'); try { timed = parseTimed(await f.text(), f.name); if (!timed.length) throw new Error('no cues'); log(`ملف التوقيت: ${timed.length} كلمة من ${timed[0].t0.toFixed(1)}s إلى ${timed[timed.length-1].t1.toFixed(1)}s. / timed file loaded`); } catch (err) { timed = null; log('تعذر قراءة ملف التوقيت / could not parse: ' + err.message); } };
+$('tsf').onchange = async e => { const f = e.target.files[0]; timed = null; if (!f) return log('تم مسح ملف التوقيت. / timed file cleared'); try { timed = parseTimed(await f.text(), f.name); $('tsftxt').textContent = '✅ ' + f.name; if (!timed.length) throw new Error('no cues'); log(`ملف التوقيت: ${timed.length} كلمة من ${timed[0].t0.toFixed(1)}s إلى ${timed[timed.length-1].t1.toFixed(1)}s. / timed file loaded`); } catch (err) { timed = null; log('تعذر قراءة ملف التوقيت / could not parse: ' + err.message); } };
