@@ -3,4 +3,3 @@ scipy
 Pillow
 faster-whisper
 edge-tts
-mediapipe

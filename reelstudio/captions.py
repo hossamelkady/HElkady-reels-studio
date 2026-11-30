@@ -13,7 +13,6 @@ STYLES = {
     "podcast": "Clean boxed subtitles, current word highlighted. Full phrases.",
     "cinematic": "Letterbox bars and soft serif lines that fade in and out.",
     "motion3d": "One giant word at a time with a 3D extruded look and flip-in.",
-    "behind": "Giant words sit BEHIND the person (needs a real person in frame, free AI mask).",
     "numbers": "Normal captions, but every number pops up huge in the middle of the screen.",
 }
 
@@ -158,9 +157,6 @@ def build(words, total, style="hormozi", hook=None, name=None, title=None, bar=T
                 lines.append(ev(s, e, "Beast", "{\\an5\\pos(%d,%d)\\1c%s&\\3c&H00000000&\\bord14"
                                 "\\fs250%s}%s" % (W // 2, 760, GOLD, anim, _clean(w["text"])),
                                 layer=3))
-    elif style == "behind":
-        # giant words are rendered separately (build_behind); small captions keep it readable
-        lines += _highlight_events(words, "Hormozi", 3, YELLOW)
     else:
         raise ValueError("unknown style " + style)
 
@@ -186,41 +182,3 @@ def build(words, total, style="hormozi", hook=None, name=None, title=None, bar=T
             lines.append(ev(s, e, "Role", "{\\move(-640,1738,90,1738,60,410)\\fad(0,250)}" +
                             _esc(title), layer=8))
     return header(styles) + "\n".join(lines) + "\n"
-
-
-def _best_y(prof, t0, t1, fs, pref, fps=30):
-    """Pick the text height where the person covers the least of the text band."""
-    import numpy as np
-    a, b = int(t0 * fps), max(int(t1 * fps), int(t0 * fps) + 1)
-    p = prof[min(a, len(prof) - 1):min(b, len(prof))].mean(axis=0)
-    rows = len(p)
-    best, by = 9.0, pref
-    for y in range(260, 1520, 20):
-        lo, hi = int((y - fs * 0.45) / H * rows), int((y + fs * 0.45) / H * rows)
-        lo, hi = max(lo, 0), min(hi, rows)
-        if hi <= lo:
-            continue
-        cost = abs(float(p[lo:hi].mean()) - 0.13) + 0.00025 * abs(y - pref)
-        if cost < best:
-            best, by = cost, y
-    return by
-
-
-def build_behind(words, total, latin=False, y=760, prof=None):
-    """Giant one-word-at-a-time text, rendered under the person by the mask merge.
-    Each word is placed where the person covers the least of it, so it stays readable."""
-    font = "Noto Sans Display Black" if latin else "Noto Kufi Arabic Black"
-    st = _style("Giant", font, 250, WHITE, outl=0, an=5, mv=0, bold=0)
-    lines = []
-    for i, w in enumerate(words):
-        s = w["t0"]
-        e = words[i + 1]["t0"] if i + 1 < len(words) else w["t1"] + 0.25
-        e = max(e, s + 0.15)
-        txt = _clean(w["text"])
-        fs = max(170, min(420, int(1040 / (max(len(txt), 3) * 0.5))))
-        yy = _best_y(prof, s, e, fs, y) if prof is not None else y
-        col = [WHITE, YELLOW, GOLD][i % 3]
-        anim = "\\fscx70\\fscy70\\t(0,140,\\fscx100\\fscy100)"
-        lines.append(ev(s, e, "Giant", "{\\an5\\pos(%d,%d)\\fs%d\\1c%s&\\3c&H00000000&\\bord8%s}%s"
-                        % (W // 2, yy, fs, col, anim, txt)))
-    return header([st]) + "\n".join(lines) + "\n"

@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const W = 720, H = 1280, S = W / 1080, FPS = 30;
 const log = m => { $('log').textContent += m + '\n'; console.log(m); };
 const PUNCT = '،,.؟?!:؛;';
-let words = [], speech = [], audioBuf = null;
+let words = [], speech = [], audioBuf = null, videoBuf = null, voBuf = null;
 
 // ---------- audio analysis ----------
 async function loadAudio(file) {
@@ -159,7 +159,7 @@ function sfxDing(ac, dest, when) {
 async function render(file, vid, pl, wsOut, opts) {
   const cv = $('cv'), ctx = cv.getContext('2d'), rtl = opts.lang !== 'en';
   const ac = new AudioContext(); await ac.resume();
-  const src = ac.createMediaElementSource(vid), dest = ac.createMediaStreamDestination(); src.connect(dest);
+  const au = $('au'), useVo = !!voBuf; const src = ac.createMediaElementSource(useVo ? au : vid), dest = ac.createMediaStreamDestination(); src.connect(dest);
   const stream = cv.captureStream(FPS); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
   const mime = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6e6 }); const parts = [];
@@ -167,20 +167,23 @@ async function render(file, vid, pl, wsOut, opts) {
   const done = new Promise(r => rec.onstop = r); rec.start(250);
   const chunks = chunk(wsOut, STYLES[opts.style].n, STYLES[opts.style].dur, STYLES[opts.style].gap);
   const vw = vid.videoWidth, vh = vid.videoHeight, base = Math.max(W / vw, H / vh);
-  vid.muted = false;
+  vid.muted = useVo;
   for (let si = 0; si < pl.segs.length; si++) {
     const s = pl.segs[si];
-    vid.currentTime = s.a; await new Promise(r => vid.addEventListener('seeked', r, { once: true }));
+    const seek = (el, t) => new Promise(r => { el.addEventListener('seeked', r, { once: true }); el.currentTime = t; });
+    if (useVo) { await seek(au, s.a); await seek(vid, (s.a % (vid.duration || 1))); } else await seek(vid, s.a);
     if (si > 0) sfxWhoosh(ac, dest, ac.currentTime + .0);
     if (opts.style === 'numbers') wsOut.filter(w => isNum(w.text) && w.t0 >= s.o0 && w.t0 < s.o1).forEach(w => sfxDing(ac, dest, ac.currentTime + (w.t0 - s.o0)));
+    if (useVo) await au.play();
     await vid.play();
     await new Promise(res => {
       const tick = () => {
-        const ct = vid.currentTime, p = Math.min(Math.max((ct - s.a) / (s.b - s.a), 0), 1), z = s.z0 + (s.z1 - s.z0) * p;
+        const ct = useVo ? au.currentTime : vid.currentTime, p = Math.min(Math.max((ct - s.a) / (s.b - s.a), 0), 1), z = s.z0 + (s.z1 - s.z0) * p;
         const sc = base * z, dw = vw * sc, dh = vh * sc; ctx.drawImage(vid, (W - dw) / 2, (H - dh) / 2, dw, dh);
         drawCaptions(ctx, opts.style, chunks, s.o0 + ct - s.a, rtl, wsOut, pl.total, opts.hook);
         $('prog').value = (s.o0 + ct - s.a) / pl.total;
-        if (ct >= s.b - 0.02 || vid.ended) { vid.pause(); res(); } else requestAnimationFrame(tick);
+        if (useVo && vid.ended) { vid.currentTime = 0; vid.play(); }
+        if (ct >= s.b - 0.02 || (!useVo && vid.ended)) { vid.pause(); if (useVo) au.pause(); res(); } else requestAnimationFrame(tick);
       }; tick();
     });
   }
@@ -192,9 +195,17 @@ async function render(file, vid, pl, wsOut, opts) {
 $('file').onchange = async e => {
   const f = e.target.files[0]; if (!f) return; $('log').textContent = '';
   $('v').src = URL.createObjectURL(f); log('تحليل الصوت... / Analysing audio...');
-  audioBuf = await loadAudio(f); speech = detectSpeech(audioBuf); words = [];
-  log(`المدة ${audioBuf.duration.toFixed(1)}s، ${speech.length} مقطع كلام. / ${speech.length} speech parts`);
+  videoBuf = await loadAudio(f); refreshAudio();
 };
+$('vo').onchange = async e => {
+  const f = e.target.files[0]; voBuf = null; $('au').removeAttribute('src');
+  if (f) { $('au').src = URL.createObjectURL(f); voBuf = await loadAudio(f); log('تعليق صوتي محمّل / voice-over loaded'); }
+  refreshAudio();
+};
+function refreshAudio() {
+  audioBuf = voBuf || videoBuf; if (!audioBuf) return; speech = detectSpeech(audioBuf); words = [];
+  log(`المدة ${audioBuf.duration.toFixed(1)}s، ${speech.length} مقطع كلام. / ${speech.length} speech parts`);
+}
 $('whisper').onclick = async () => {
   if (!audioBuf) return log('اختار فيديو الأول. / Pick a video first.');
   try { words = await whisperWords(audioBuf, $('lang').value); $('script').value = words.map(w => w.text).join(' '); log(`Whisper: ${words.length} كلمة. راجع النص وصححه قبل ما تكمل. / words; fix the text if needed.`); }

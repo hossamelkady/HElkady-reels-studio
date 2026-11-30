@@ -25,6 +25,8 @@ canvas{width:100%;max-width:360px;border-radius:12px;background:#000;display:blo
 <div class="card">
   <label>1) فيديو خام / Raw video (best up to 60s)</label>
   <input id="file" type="file" accept="video/*">
+  <label>1b) تعليق صوتي جاهز (اختياري، يستبدل صوت الفيديو، والفيديو يتكرر) / Voice-over file (optional)</label>
+  <input id="vo" type="file" accept="audio/*">
   <label>2) اللغة / Language</label>
   <select id="lang"><option value="egy">مصري</option><option value="msa">فصحى</option><option value="gulf">خليجي</option><option value="en">English</option></select>
   <label>3) الكلام المكتوب (يُنصح به، يصحح اللهجة) / Script (recommended)</label>
@@ -47,6 +49,7 @@ canvas{width:100%;max-width:360px;border-radius:12px;background:#000;display:blo
   <p class="hint">الناتج WebM على Chrome/Android. / Output is WebM (MP4 where the browser supports it).</p>
 </div>
 </div>
+<audio id="au" preload="auto" style="display:none"></audio>
 <video id="v" playsinline preload="auto" style="display:none"></video>
 <script type="module" src="app.js"></script>
 </main></body></html>

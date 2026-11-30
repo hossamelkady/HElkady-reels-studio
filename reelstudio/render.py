@@ -79,13 +79,3 @@ def render_final(base, ass_path, overlays, sfx_wav, music, total, out, workdir):
     run(cmd)
     return out
 
-
-def render_behind(base, behind_ass, mask, out):
-    """Words are drawn on a copy of the video, then the person from the original is put back on top."""
-    fc = ("[0:v]split[a][b];[a]ass=%s:fontsdir=%s,format=gbrp[t];[b]format=gbrp[o];"
-          "[1:v]format=gray,scale=%d:%d[m];[t][o][m]maskedmerge,format=yuv420p[v]"
-          % (behind_ass, FONTS, W, H))
-    run(["ffmpeg", "-y", "-v", "error", "-i", base, "-i", mask, "-filter_complex", fc,
-         "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "fast", "-crf", "17",
-         "-c:a", "copy", out])
-    return out

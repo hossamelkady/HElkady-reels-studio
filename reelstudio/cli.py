@@ -23,7 +23,6 @@ def main(argv=None):
     m.add_argument("--name", help="lower-third name")
     m.add_argument("--title", help="lower-third role")
     m.add_argument("--fit", default="cover", choices=["cover", "blur"])
-    m.add_argument("--behind-y", type=int, default=760, help="vertical position (px of 1920) of the text-behind-person style")
     m.add_argument("--model", default="small", help="whisper model: tiny/base/small/medium")
     m.add_argument("--lang", default="egy", help="egy (Egyptian, default), msa (فصحى), gulf (خليجي), en (English)")
     m.add_argument("--no-sfx", action="store_true")
@@ -38,7 +37,7 @@ def main(argv=None):
     if a.script_file:
         script = open(a.script_file, encoding="utf-8").read()
     make(a.input, a.out, a.style, script, a.voiceover, a.tts, a.voice, a.music, a.library,
-         a.hook, a.name, a.title, a.fit, a.behind_y, a.model, a.lang, not a.no_sfx, a.keep_work)
+         a.hook, a.name, a.title, a.fit, a.model, a.lang, not a.no_sfx, a.keep_work)
     return 0
 
 

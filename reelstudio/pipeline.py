@@ -2,13 +2,13 @@ import os
 import shutil
 import tempfile
 
-from . import segment, langs, beats as beatmod, captions, edit, overlays, render, sfx, transcribe, tts
+from . import langs, beats as beatmod, captions, edit, overlays, render, sfx, transcribe, tts
 from .utils import log, probe, run
 
 
 def make(inp, out, style="hormozi", script=None, voiceover=None, tts_text=None,
          voice="m", music=None, library=None, hook=None, name=None, title=None,
-         fit="cover", behind_y=760, model="small", lang="egy", use_sfx=True, keep_work=False):
+         fit="cover", model="small", lang="egy", use_sfx=True, keep_work=False):
     lang_key, preset = langs.get(lang)
     work = tempfile.mkdtemp(prefix="reels_")
     try:
@@ -44,13 +44,6 @@ def make(inp, out, style="hormozi", script=None, voiceover=None, tts_text=None,
         ass = os.path.join(work, "captions.ass")
         open(ass, "w", encoding="utf-8").write(
             captions.build(wo, tl.total, style, hook, name, title, latin=preset["latin"]))
-        if style == "behind":
-            log("segmenting the person (MediaPipe)")
-            mask, prof = segment.mask_video(base, os.path.join(work, "mask.mkv"))
-            bass = os.path.join(work, "behind.ass")
-            open(bass, "w", encoding="utf-8").write(
-                captions.build_behind(wo, tl.total, preset["latin"], behind_y, prof))
-            base = render.render_behind(base, bass, mask, os.path.join(work, "base2.mp4"))
         ovs = []
         if library:
             ovs = overlays.pick(wo, overlays.load(library))

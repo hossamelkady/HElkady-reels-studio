@@ -11,7 +11,7 @@ Raw talking video in, ready-to-post vertical reel (1080x1920) out. Built for Ara
 - Image/video overlay library: drop files in a folder, map keywords in `library.json`, they appear when the word is spoken.
 - Motion graphics: progress bar, hook title, lower third.
 - Voice-over: free neural Egyptian Arabic voice (`--tts`, edge-tts) or your own audio file (`--voiceover`).
-- 7 caption styles: `hormozi`, `mrbeast`, `podcast`, `cinematic`, `motion3d`, `numbers`, `behind` (giant words behind the person, free MediaPipe selfie segmentation).
+- 6 caption styles: `hormozi`, `mrbeast`, `podcast`, `cinematic`, `motion3d`, `numbers`.
 
 ## Languages / اللغات
 `--lang` sets transcription language, caption font and the default voice-over voice:
@@ -52,7 +52,6 @@ python -m reelstudio make broll.mp4 -o reel.mp4 --voiceover voice.mp3
 Horizontal footage: add `--fit blur`. Better recognition: `--model medium` (slower).
 
 ## Known limits
-- `behind` needs a real person with some room around them. A tight close-up hides most of the text. Tune the height with `--behind-y`. The first run downloads a small (250 KB) MediaPipe model. Use `pip install mediapipe`.
 - `--tts` uses Microsoft's free online voices through edge-tts. The service is sometimes flaky; the tool retries, then asks you to use `--voiceover`.
 - Whisper makes mistakes with Egyptian dialect. Pass `--script` with the real text.
 - Examples use a cartoon speaker so the repo has no real person's footage.
@@ -61,5 +60,5 @@ MIT license.
 
 ## Web version (experimental) / نسخة الويب
 `docs/` is a static page that runs entirely in the browser (Canvas + WebAudio + MediaRecorder). Nothing is uploaded.
-Styles: hormozi, mrbeast, podcast, cinematic, motion3d, numbers. Not in the web version yet: `behind` (needs MediaPipe Web).
-Paste the script for accurate captions. Auto-transcribe (Whisper in the browser) is included but not tested yet. Use up to about 60 seconds of video. Output is MP4 or WebM depending on the browser. Rendering runs in real time.
+Styles: hormozi, mrbeast, podcast, cinematic, motion3d, numbers.
+Paste the script for accurate captions. Optional voice-over file upload (replaces the video's sound, video loops). Auto-transcribe (Whisper base in the browser, about 80 MB download, dialect accuracy is limited) works. Use up to about 60 seconds of video. Output is MP4 or WebM depending on the browser. Rendering runs in real time.
