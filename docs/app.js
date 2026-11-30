@@ -234,8 +234,9 @@ function sfxDing(ac, dest, when) {
 // ---------- render ----------
 async function render(file, vid, pl, wsOut, opts) {
   const cv = $('cv'), ctx = cv.getContext('2d'), rtl = opts.lang !== 'en';
-  const ac = new AudioContext(); await ac.resume();
-  const au = $('au'), useVo = useVoNow(); const src = ac.createMediaElementSource(useVo ? au : vid), dest = ac.createMediaStreamDestination(); src.connect(dest);
+  if (!window.__AC) { window.__AC = new AudioContext(); window.__SRC = new Map(); } const ac = window.__AC; await ac.resume();
+  const au = $('au'), useVo = useVoNow(), el = useVo ? au : vid; if (!window.__SRC.has(el)) window.__SRC.set(el, ac.createMediaElementSource(el));
+  const src = window.__SRC.get(el), dest = ac.createMediaStreamDestination(); src.connect(dest);
   const stream = cv.captureStream(FPS); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
   const mime = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6e6 }); const parts = [];
@@ -263,7 +264,7 @@ async function render(file, vid, pl, wsOut, opts) {
       }; tick();
     });
   }
-  rec.stop(); await done; ac.close();
+  rec.stop(); await done; try { src.disconnect(dest); } catch (e) {}
   return new Blob(parts, { type: mime.split(';')[0] });
 }
 
